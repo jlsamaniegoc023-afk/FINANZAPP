@@ -1,0 +1,92 @@
+version: 2.1
+
+jobs:
+  finanzapp-ci:
+    machine:
+      image: ubuntu-2204:current
+
+    environment:
+      NODE_ENV: test
+      PORT: "3000"
+      APP_URL: http://localhost:3000
+      JWT_SECRET: ci-only-secret-not-for-production
+      PGHOST: 127.0.0.1
+      PGPORT: "5432"
+      PGDATABASE: finanzapp
+      PGUSER: finanzapp_user
+      PGPASSWORD: finanzapp_ci_password
+      GMAIL_USER: ""
+      GMAIL_APP_PASSWORD: ""
+      GEMINI_API_KEY: ""
+
+    steps:
+      - checkout
+
+      - run:
+          name: "1. Configurar Bun 1.4.4"
+          command: |
+            curl -fsSL https://bun.sh/install | bash -s "bun-v1.4.4"
+            echo 'export PATH="$HOME/.bun/bin:$PATH"' >> "$BASH_ENV"
+            export PATH="$HOME/.bun/bin:$PATH"
+            bun --version
+
+      - run:
+          name: "2. Iniciar PostgreSQL 16"
+          command: |
+            docker run -d \
+              --name finanzapp-pg-ci \
+              -p 5432:5432 \
+              -e POSTGRES_DB=finanzapp \
+              -e POSTGRES_USER=finanzapp_user \
+              -e POSTGRES_PASSWORD=finanzapp_ci_password \
+              postgres:16-alpine
+
+            for i in $(seq 1 30); do
+              if docker exec finanzapp-pg-ci pg_isready -U finanzapp_user -d finanzapp; then
+                break
+              fi
+              sleep 2
+            done
+
+            docker exec finanzapp-pg-ci pg_isready -U finanzapp_user -d finanzapp
+
+      - run:
+          name: "3. Instalar dependencias"
+          command: |
+            bun install --frozen-lockfile
+
+      - run:
+          name: "4. Validar TypeScript"
+          command: |
+            bun run lint
+
+      - run:
+          name: "5. Ejecutar pruebas automatizadas API"
+          command: |
+            bun run test
+
+      - run:
+          name: "6. Construir frontend React y Vite"
+          command: |
+            bun run build
+
+      - run:
+          name: "7. Validar Docker Compose"
+          command: |
+            docker compose config -q
+
+      - run:
+          name: "8. Construir imagen Docker"
+          command: |
+            docker build -t finanzapp-app:ci .
+
+      - run:
+          name: "9. Limpiar servicio PostgreSQL"
+          when: always
+          command: |
+            docker rm -f finanzapp-pg-ci || true
+
+workflows:
+  finanzapp-integracion-continua:
+    jobs:
+      - finanzapp-ci
