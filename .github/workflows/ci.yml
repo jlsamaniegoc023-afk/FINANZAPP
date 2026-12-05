@@ -74,8 +74,3 @@ jobs:
 
       - name: 8. Construir imagen Docker
         run: docker build -t finanzapp-app:ci .
-
-      - name: 9. Prueba controlada de fallo CI
-        run: |
-          echo "FALLO_CONTROLADO: verificando deteccion de errores..."
-          exit 1
