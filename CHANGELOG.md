@@ -67,3 +67,7 @@ FINANZAPP adopta el formato `MAJOR.MINOR.PATCH`:
 Las versiones formales se identificarán mediante etiquetas Git, por ejemplo: `v1.0.0`, `v1.1.0` y `v1.0.1`.
 
 Las modificaciones futuras se registrarán inicialmente en `Unreleased` y se trasladarán a la sección de la versión correspondiente cuando se publique una nueva versión.
+
+### Verificacion de integracion continua
+- Fecha de prueba: 2026-12-08 08:01
+- Validacion: cambio controlado para demostrar el flujo GitHub y Jenkins.
